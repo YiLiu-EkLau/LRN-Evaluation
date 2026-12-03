@@ -1,0 +1,11 @@
+__pycache__/
+*.py[cod]
+/external/
+/datasets/benchmarks/
+/datasets/texas-official/
+/results/
+/outputs/
+/runs/
+*.egg-info/
+/build/
+/dist/

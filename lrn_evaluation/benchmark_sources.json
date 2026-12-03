@@ -1,0 +1,157 @@
+{
+  "files": [
+    {
+      "dataset": "roman-empire",
+      "path": "benchmarks/roman_empire/roman_empire/raw/roman_empire.npz",
+      "source_path": "data/roman_empire.npz",
+      "bytes": 20401489,
+      "sha256": "a58ba741d123bf892fe5c872138d07463d75a2e9012360b8dd78ac2d4766d428",
+      "git_blob": "1f9bae5e95b28e529015269e98acb237b65d8d3b",
+      "url": "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/roman_empire.npz"
+    },
+    {
+      "dataset": "amazon-ratings",
+      "path": "benchmarks/amazon_ratings/amazon_ratings/raw/amazon_ratings.npz",
+      "source_path": "data/amazon_ratings.npz",
+      "bytes": 27744018,
+      "sha256": "4c3a3e3b9d9f6cba0fede4625a00aad8c5721c1a36ed771367f446763241c7dd",
+      "git_blob": "29647a8b0ff0ef856d73d683a8c3595bd5efbd38",
+      "url": "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/amazon_ratings.npz"
+    },
+    {
+      "dataset": "questions",
+      "path": "benchmarks/questions/questions/raw/questions.npz",
+      "source_path": "data/questions.npz",
+      "bytes": 47369919,
+      "sha256": "757ebd772bab1475c4dd951ca9e364400c6db161656cff9d21780ee874cf3074",
+      "git_blob": "4c7cb65057dbc9771af00fdfdee64a41b3875079",
+      "url": "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/questions.npz"
+    },
+    {
+      "dataset": "tolokers",
+      "path": "benchmarks/tolokers/tolokers/raw/tolokers.npz",
+      "source_path": "data/tolokers.npz",
+      "bytes": 1329769,
+      "sha256": "dacf3ac94cec53d03cd2adb5255c08b33dee1656c33ca8164a464bd9450a1667",
+      "git_blob": "b8375a91a8f3c9e32c84fed7c151bbaf6ea6f0c7",
+      "url": "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/tolokers.npz"
+    },
+    {
+      "dataset": "minesweeper",
+      "path": "benchmarks/minesweeper/minesweeper/raw/minesweeper.npz",
+      "source_path": "data/minesweeper.npz",
+      "bytes": 135045,
+      "sha256": "e664c8dacf1e8ac466c2c09ed4b237bd2c5541f47a6eae9c6092cb87f16412b3",
+      "git_blob": "cc2387032c65b92a5c520c473db1527cbb329d32",
+      "url": "https://raw.githubusercontent.com/yandex-research/heterophilous-graphs/a431395582e929d88271309716bea4fe24ce6318/data/minesweeper.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/datasets/texas/raw/out1_graph_edges.txt",
+      "source_path": "datasets/texas/raw/out1_graph_edges.txt",
+      "bytes": 2172,
+      "sha256": "0fe85183243a78cbee9b85a684f8240963d04d1020d10e9cd2b8cfb25e33b476",
+      "git_blob": "f47b4a0405222a66eaf8876444d1d2c45203fd7a",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/datasets/texas/raw/out1_graph_edges.txt"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/datasets/texas/raw/out1_node_feature_label.txt",
+      "source_path": "datasets/texas/raw/out1_node_feature_label.txt",
+      "bytes": 624308,
+      "sha256": "cf5a3ca346cdd1210b8342e22517fcbbdae658065b7a3145f59350e50e6236a3",
+      "git_blob": "b24f9e51ebfc1e3a975fd8be5310684af08fea7d",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/datasets/texas/raw/out1_node_feature_label.txt"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_0.npz",
+      "source_path": "splits/texas_split_0.6_0.2_0.npz",
+      "bytes": 698,
+      "sha256": "7ba77bf7a8856fcc0ab15623a611b8cdce994e820f577da914123fb4f45272b0",
+      "git_blob": "e6a723f1fcf27681c88c12a2c905ff6d2e47cf92",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_0.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_1.npz",
+      "source_path": "splits/texas_split_0.6_0.2_1.npz",
+      "bytes": 701,
+      "sha256": "21cc244a96e3c51ad7993afb4dd227f90e467d82b964bb42d7d9fc500a6ef87f",
+      "git_blob": "c0fb2a0fe2aee8994a5931c813e2f7a6abe3de7e",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_1.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_2.npz",
+      "source_path": "splits/texas_split_0.6_0.2_2.npz",
+      "bytes": 756,
+      "sha256": "b9e96a699ccf3a4c31ffbd03e52b25570889833425d20fa44e06c37b327cf61e",
+      "git_blob": "8d3763e7db4ec5efbcdd0438b8bac80756bd27d9",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_2.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_3.npz",
+      "source_path": "splits/texas_split_0.6_0.2_3.npz",
+      "bytes": 759,
+      "sha256": "1a7deeb1285009789d5e6045d7e39f7d019c9223d9a75a2b7ce5e26d33b51f63",
+      "git_blob": "5e8dc95b34b8bda3e7390df72c4d0bf247477d75",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_3.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_4.npz",
+      "source_path": "splits/texas_split_0.6_0.2_4.npz",
+      "bytes": 702,
+      "sha256": "b5419ff3fe31adcae66fdb085d4f47d0b188e9436ab59f438632af969aafc674",
+      "git_blob": "d8dffbf4c95253ff91a89befafce3d491de863f5",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_4.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_5.npz",
+      "source_path": "splits/texas_split_0.6_0.2_5.npz",
+      "bytes": 691,
+      "sha256": "68405fd1b9ff6105d99717220ecbd198785e338bf4a73abee722bbc9703d2667",
+      "git_blob": "353edcc4e2f8ed6c1b8f150ea6ee6c4bfb0fc07c",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_5.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_6.npz",
+      "source_path": "splits/texas_split_0.6_0.2_6.npz",
+      "bytes": 756,
+      "sha256": "8ad78b973164e70e5ac0d282e79adcbc6006e373909fbdfd72a13131e09040b8",
+      "git_blob": "f8246dcfd8569916754618b37998da9315ae8645",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_6.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_7.npz",
+      "source_path": "splits/texas_split_0.6_0.2_7.npz",
+      "bytes": 693,
+      "sha256": "a84bcbf997365bddf5fdf72ed49dc7e435e475f8c6210f8cdee7c8581a2bd6df",
+      "git_blob": "25b43098d31e0889c77d66728e7552e20584c629",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_7.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_8.npz",
+      "source_path": "splits/texas_split_0.6_0.2_8.npz",
+      "bytes": 762,
+      "sha256": "65ba65f296f91d40d2d7d3c9369b67415094a7e254c6eee48cd6d6531c586fdf",
+      "git_blob": "8518c867a15f421293d6059cf0bece2678f33817",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_8.npz"
+    },
+    {
+      "dataset": "texas",
+      "path": "texas-official/splits/texas_split_0.6_0.2_9.npz",
+      "source_path": "splits/texas_split_0.6_0.2_9.npz",
+      "bytes": 693,
+      "sha256": "4306981d654ad8835c000c1f73fb6c1e60dfe99e26c13a6073f3b0f4cc3ce6ee",
+      "git_blob": "fbb5236e70dc8b756c088bf5d22f95415456a908",
+      "url": "https://raw.githubusercontent.com/hakanaktas0/DSNN/254a6646618b4df54dab63a48015e280f7223140/splits/texas_split_0.6_0.2_9.npz"
+    }
+  ]
+}

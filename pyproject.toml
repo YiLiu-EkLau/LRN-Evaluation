@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=64", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lrn-evaluation"
+version = "0.1.0"
+description = "Checkpoint interventions and matched retraining for sheaf graph neural networks"
+readme = "README.md"
+requires-python = ">=3.8"
+authors = [{name = "Yi Liu"}]
+license = {file = "LICENSE"}
+dependencies = ["torch>=2.0", "numpy>=1.24", "pandas>=1.5", "scipy>=1.10", "scikit-learn>=1.2"]
+
+[project.optional-dependencies]
+benchmarks = ["torch-geometric>=2.4"]
+
+[project.scripts]
+lrn-pairs = "lrn_evaluation.cli:main"
+lrn-benchmarks = "lrn_evaluation.benchmarks:main"
+
+[tool.setuptools]
+packages = ["lrn_evaluation"]
+
+[tool.setuptools.package-data]
+lrn_evaluation = ["benchmark_sources.json"]
