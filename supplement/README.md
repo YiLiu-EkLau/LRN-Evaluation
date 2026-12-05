@@ -13,9 +13,9 @@ Use `python -m supplement.reproduce all` for all four suites. The `budget` and `
 
 ## Synthetic frames and local nullity
 
-Each seed generates 1,000 balanced binary examples with eight six-dimensional frames, signal amplitude 2 and Gaussian noise standard deviation 0.75. The seeded split contains 500 training, 250 validation and 250 test examples. Adam uses learning rate 0.02, weight decay 0.0001, a cap of 1,000 epochs and early-stopping patience 150. The data generator and the model initialization each start from the run seed.
+The frame experiments use the [label-only training settings](../docs/training-settings.md#controlled-frames). At zero spread, the initialization experiment compares identity, Frobenius-normalized Gaussian and Haar-orthogonal maps.
 
-The initialization test uses identity, Frobenius-normalized Gaussian and Haar-orthogonal maps. The random maps use a separate generator seeded with `seed + 700001`. The component test fits linear, channel-gated, LayerNorm, tanh and combined readouts at angular spreads 0 and 1. The width test uses tanh bottlenecks of widths 1–6 and a post-map ReLU at the same two spreads. It measures one frozen 6-by-6 map using the logit Jacobian on 500 training inputs and on all 1,000 inputs. The reported nullity is 36 minus its numerical rank in double precision at relative tolerance 1e-8. The component test samples finite perturbation directions with `seed + 800003`.
+At angular spreads 0 and 1, the component experiment compares linear, channel-gated, LayerNorm, tanh and combined readouts. The width experiment compares tanh bottlenecks of widths 1–6 and a post-map ReLU. For each fitted model it evaluates the logit Jacobian of one 6-by-6 map on 500 training inputs and on all 1,000 inputs. Local nullity is 36 minus the numerical rank at relative tolerance `1e-8` in double precision.
 
 The frame runs write per-seed results and checkpoints under `initialization/`, `nonlinear/` and `width/` in the output directory. To run a single width at both spreads:
 
@@ -25,9 +25,11 @@ python -m supplement.readout_width --components bottleneck_1 --seeds 1 --out run
 
 ## Test assignment, action diagnostics and training budget
 
-The selected-fit suite reads the per-dataset, per-split, per-family learning rates in [the selected-rate configuration](../configs/selected_learning_rates.csv). The three families share the shape-compatible backbone weights of a diagonal DNSD template at initialization. Each uses eight layers, hidden dimension 64, stalk dimension 8 and the adjacency, odd and gate options. Adam uses weight decay 0.0005 and gradient clipping at norm 1. The validation scheduler halves the learning rate after 20 unimproved epochs. The primary cap is 500 epochs with early-stopping patience 100.
+The selected fits use the [DNSD training settings](../docs/training-settings.md#five-graph-benchmarks) and the [published learning rate for each dataset, split and map family](../configs/selected_learning_rates.csv).
 
-Each Fixed-F fit compares its original training permutation with the mean of 16 fresh test permutations using `seed + 1000003`. For Full, each layer uses all edges to compute action dispersion, effective rank and the fraction of action variance explained by endpoint class pairs. Feature and degree correlations use the same sample of up to 20,000 edges across layers. The summaries average layer statistics within each split. The summaries report paired 95% t intervals over the ten splits. The budget experiment adds rates 0.06 and 0.1 at 500 epochs and fits all six rates (0.001, 0.003, 0.01, 0.03, 0.06, 0.1) at 1,000 epochs with patience 300. It selects the best validation score per family, split and budget.
+For Fixed-F, compare the test score under the training permutation with the mean score over 16 fresh permutations. For Full, the per-layer results give transport dispersion, effective rank and the fraction of variance explained by endpoint class pairs. Feature and degree correlations use a shared sample of up to 20,000 edges. The summaries average layer statistics within each split and report 95% t intervals across the ten splits.
+
+The budget experiment adds learning rates 0.06 and 0.1 to the four-rate grid at 500 epochs. At 1,000 epochs it tests all six rates with early-stopping patience 300. Each family selects its learning rate by validation score within each split and budget.
 
 These runs write checkpoints, learning curves and per-fit results to `graph/` under the output directory. The analysis writes reshuffling, action and budget tables to `summaries/`. To repeat the selected fits using the rates chosen by your own validation grid, run:
 
@@ -38,11 +40,16 @@ python -m supplement.summarize_controls --root runs/local_grid
 
 ## Assignment-gradient noise and propagation
 
-The neighbor sweep fits Full, R1, R4 and R8 at 500 fixed updates, and Full, R1 and R8 with scheduled early stopping. The coboundary sweep fits Full and R8 under both protocols. Both use the four primary rates (0.001, 0.003, 0.01, 0.03), the same split-specific initial weights and the same DNSD architecture. R1, R4 and R8 average gradients over one, four and eight assignment draws per optimizer update, with dropout shared across those draws. Each stream seed uses the first eight little-endian bytes of the SHA-256 digest of its pipe-separated labels, modulo `2**63 - 1`. The training labels are `train_xi|split|step` and `train_assignment|split|step|draw`. The exact evaluation and probe keys are in [assignment_noise.py](assignment_noise.py).
+On Roman-Empire, R1, R4 and R8 average gradients over one, four and eight assignment draws per update. Draws within an update share the dropout mask ([implementation](assignment_noise.py)). All families start from the same weights for a given split and use the four primary learning rates.
 
-Both protocols use eight validation draws. The fixed protocol selects the learning rate by the final checkpoint's mean single-draw accuracy. Early stopping uses the best validation accuracy of the eight-logit ensemble with a cap of 500 updates and patience 100. The test bank contains 32 draws. The variance probe uses 128 gradients at each of 15 fixed states. For each of three splits it evaluates initialization and R1/R8 after steps 100 and 500 at learning rate 0.01.
+| Propagation branch | Fixed 500 updates | Scheduled early stopping |
+| --- | --- | --- |
+| Neighbor | Full, R1, R4, R8 | Full, R1, R8 |
+| Coboundary | Full, R8 | Full, R8 |
 
-Each branch writes splits' initial weights and `results/{checkpoints,traces,runs,summaries}/` under `noise/{neighbor,coboundary}/`. The comparison reports Full minus R8 by branch and the paired difference between branches. To check the CUDA implementation on a small generated graph:
+Both protocols use eight validation draws. The fixed protocol selects the learning rate by the final checkpoint's mean single-draw accuracy. The scheduled runs select checkpoints by validation accuracy after averaging logits over eight draws, with a 500-update cap and patience 100. The test bank contains 32 draws. On the neighbor branch, the variance probe uses 128 gradients at each of 15 fixed states. For each of three splits it evaluates initialization and R1/R8 after steps 100 and 500 at learning rate 0.01.
+
+Each branch writes its tables to `noise/neighbor/results/summaries/` or `noise/coboundary/results/summaries/`. The command prints the paired comparison between branches. To check the CUDA implementation on a small generated graph:
 
 ```bash
 python -m supplement.assignment_noise --mode preflight --branch neighbor --upstream-root "$DNSD_ROOT" --data-root datasets/benchmarks --out runs/preflight

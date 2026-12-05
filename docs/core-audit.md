@@ -4,7 +4,7 @@ Run the commands from the repository root. The primary workflow trains the contr
 
 ## DNSD environment
 
-The DNSD and NSD experiments ran on Ubuntu 20.04 with Python 3.11.15, PyTorch 2.7.1 with CUDA 12.8 and PyTorch Geometric 2.6.1. The reported GPU was an NVIDIA RTX 4090. Create a clean environment and install the upstream model at its recorded revision.
+The DNSD and NSD experiments used an NVIDIA RTX 4090, Ubuntu 20.04, Python 3.11.15, PyTorch 2.7.1 with CUDA 12.8, and PyTorch Geometric 2.6.1. Create a clean environment and install the upstream model at its recorded revision.
 
 ```bash
 conda create -n lrn python=3.11.15 -y
@@ -50,17 +50,19 @@ The launcher installs the Texas graph and split files in the layout used by the 
 
 ## Reading the results
 
-| Evaluation | Quantity | Implementation |
-|---|---|---|
-| Learned | RMS movement of map-predictor parameters between initialization and the selected checkpoint | `parameter_vector` in `experiments/run_upstream_dnsd_audit.py` |
-| Relied upon | Test-score drop, prediction flips and logit changes after a frozen-checkpoint map intervention | `AuditedSheaf._transform` in `lrn_evaluation/_dnsd.py` and `evaluate` in the audit runner |
-| Necessary relative to the controls | Paired Full-minus-control score after retraining and split-wise learning-rate selection | `make_model`, `train_one`, `scripts/summarize_paper_results.py` |
+Open the CSV files in `outputs/summaries/` after running the primary workflow.
 
-For the five-benchmark DNSD results, start with `outputs/summaries/dnsd_absolute.csv` (scores), `outputs/summaries/checkpoint_diagnostics.csv` (fixed-checkpoint drops), and `outputs/summaries/dnsd_paired.csv` (matched retraining).
+| Measurement | File | What to read |
+| --- | --- | --- |
+| Learned | `checkpoint_diagnostics.csv` | `parameter_move_rms` gives the mean RMS change in map-predictor weights from initialization to the selected checkpoint. |
+| Relied Upon | `checkpoint_diagnostics.csv` | `identity_score_drop`, `shuffle_score_drop` and `mean_score_drop` give the loss in test score under each intervention. `flip_rate` and `logit_l2` describe prediction changes under layer-mean replacement. |
+| Test performance after retraining | `dnsd_absolute.csv` | Mean test score and sample SD for each map family over ten splits. |
+| Necessary relative to the controls | `dnsd_paired.csv` | `mean` gives the paired Full-minus-control difference. The file includes individual and simultaneous 95% bounds and the Holm-adjusted p-value for Full versus Resampled-F across datasets. |
+| Full versus its strongest control | `dnsd_strongest_control.csv` | Smallest mean advantage of Full across the seven controls, with simultaneous bounds. |
 
-The launchers write per-fit and intervention data to `results/raw/` and tables to `outputs/summaries/`. `dnsd_absolute.csv` contains the ten-split means and sample SDs for each design. `dnsd_paired.csv` contains 35 paired comparisons, ordinary paired 95% intervals, simultaneous intervals across the seven controls within each dataset, and Holm adjustment across the five Full-minus-Resampled-F tests. `dnsd_strongest_control.csv` gives the smallest advantage across the seven controls and the corresponding simultaneous bounds.
+The same directory contains the NSD comparison (`nsd_anchor.csv`), frame experiments (`label_only_frame.csv`, `correspondence_frame.csv`), inference averaging (`resampling_inference.csv`) and seed sensitivity (`optimization_seeds.csv`). The Texas workflow adds the `directed_snn_*.csv` tables. Per-fit records and the Roman-Empire diagnostics (`map_diagnostics.csv` and `roman_strata.csv`) are in `results/raw/`.
 
-`checkpoint_diagnostics.csv`, `nsd_anchor.csv`, the two frame summaries, `resampling_inference.csv`, `optimization_seeds.csv` and the two `directed_snn_*.csv` files report the remaining evaluations. Roman-Empire's layer and edge-subset measurements are in `results/raw/map_diagnostics.csv` and `results/raw/roman_strata.csv`. After the primary and Texas workflows finish, rebuild their tables using
+After the primary and Texas workflows finish, rebuild their tables using
 
 ```bash
 python scripts/summarize_paper_results.py --raw-dir results/raw --out-dir outputs/summaries

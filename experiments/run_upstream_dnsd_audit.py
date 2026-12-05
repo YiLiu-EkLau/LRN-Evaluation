@@ -1,8 +1,7 @@
-"""Transport-use audit on the upstream DNSD implementation.
+"""Train DNSD and NSD map families and evaluate frozen-checkpoint interventions.
 
-The upstream repository is imported without modifying its propagation code.
-This adapter only replaces restriction builders, applies map interventions,
-and adds an explicitly reported parameter-budget node adapter.
+The models use the upstream propagation layers. Capacity-matched controls add
+node-wise adapters to the identity or shared-map model.
 """
 from __future__ import annotations
 
