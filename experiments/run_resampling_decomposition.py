@@ -16,12 +16,13 @@ from collections import defaultdict
 
 import torch
 import torch.nn.functional as F
-from sklearn.metrics import roc_auc_score
+from lrn_evaluation.checkpoint import node_score
 
-from audit_utils.results import keep_records
+from audit_utils.results import check_protocol, keep_records, model_source_digest
 
 from experiments.run_upstream_dnsd_audit import (
     common_state,
+    edge_transport_matrix,
     evaluate,
     load_data,
     make_model,
@@ -94,35 +95,29 @@ def selected_lr(selection_grid, dataset, split, family, selected_rates=None):
     return float(max(candidates, key=lambda row: float(row["val_score"]))["lr"])
 
 
-def score_probabilities(probability, labels, mask, metric):
-    selected = probability[mask]
-    target = labels[mask]
-    if metric == "accuracy":
-        return float(selected.argmax(-1).eq(target).float().mean())
-    return float(roc_auc_score(
-        target.detach().cpu().numpy(),
-        selected[:, 1].detach().cpu().numpy()))
-
-
 @torch.no_grad()
 def stochastic_evaluation(model, data, metric, mode, draws, ks):
     model.eval()
-    probabilities = []
+    draws_for_ensemble = []
     scores = []
     for _ in range(draws):
         logits = model(data.x, data.edge_index, map_mode=mode)
-        probability = logits.softmax(-1)
-        probabilities.append(probability)
-        scores.append(score_probabilities(
-            probability, data.y, data.test_mask, metric))
-    stacked = torch.stack(probabilities)
+        scores.append(node_score(logits, data.y, data.test_mask, metric))
+        if metric == "roc_auc":
+            draws_for_ensemble.append(logits.double().log_softmax(-1))
+        else:
+            draws_for_ensemble.append(logits.softmax(-1))
+    stacked = torch.stack(draws_for_ensemble)
     mean_score = sum(scores) / len(scores)
     std = math.sqrt(sum((value - mean_score) ** 2 for value in scores) /
                     (len(scores) - 1)) if len(scores) > 1 else 0.0
     output = [("single_expectation", draws, mean_score, std)]
     for k in ks:
-        ensemble = stacked[:k].mean(0)
-        output.append(("probability_ensemble", k, score_probabilities(
+        # Both sums have the same draw count: their log difference is the
+        # log-odds of the mean probabilities, including in saturated tails.
+        ensemble = (stacked[:k].logsumexp(0) if metric == "roc_auc"
+                    else stacked[:k].mean(0))
+        output.append(("probability_ensemble", k, node_score(
             ensemble, data.y, data.test_mask, metric), std))
     return output
 
@@ -155,7 +150,7 @@ def map_diagnostics(model, data, sample_edges):
     feature_cosine = (feature[row[subset]] * feature[col[subset]]).sum(-1)
     records = []
     for layer, (source, target) in enumerate(model.last_maps):
-        action = torch.bmm(target.transpose(1, 2), source).flatten(1).float()
+        action = edge_transport_matrix(source, target).flatten(1).float()
         mean = action.mean(0, keepdim=True)
         centered = action - mean
         total = centered.square().sum()
@@ -246,6 +241,26 @@ def main():
     map_path = os.path.join(args.out_dir, "map_diagnostics_raw.csv")
     stratum_path = os.path.join(args.out_dir, "roman_strata_raw.csv")
     checkpoint_root = os.path.join(args.out_dir, "checkpoints")
+    check_protocol(os.path.join(args.out_dir, "protocol.json"), {
+        "experiment": "resampling_decomposition", "epochs": args.epochs,
+        "patience": args.patience, "wd": args.wd, "eval_draws": args.eval_draws,
+        "eval_ks": sorted(set(args.eval_ks)), "stochastic_val_samples": args.stochastic_val_samples,
+        "sample_edges": args.sample_edges, "mechanism_dataset": args.mechanism_dataset,
+        "data_root": os.path.realpath(args.data_root),
+        "upstream_models_sha256": model_source_digest(args.upstream_root),
+        "binary_score": "logit_margin",
+    }, [train_path, eval_path, map_path, stratum_path])
+    previous_rates = {(row["dataset"], int(row["split"]), row["train_family"]): float(row["lr"])
+                      for row in read_csv(train_path) if row.get("status") == "ok"}
+    rates = {}
+    for dataset in args.datasets:
+        for split in (args.split_indices if args.split_indices is not None else range(args.splits)):
+            for family in args.families:
+                rate_key = (dataset, split, family)
+                rate = selected_lr(args.selection_grid, *rate_key, args.selected_rates)
+                if rate_key in previous_rates and previous_rates[rate_key] != rate:
+                    raise ValueError(f"Selected learning rate changed for {rate_key}. Use a new output directory.")
+                rates[rate_key] = rate
     completed = set()
     if args.resume:
         def run_key(row):
@@ -272,7 +287,7 @@ def main():
                     key = (dataset, split, seed, family)
                     if key in completed:
                         continue
-                    lr = selected_lr(args.selection_grid, dataset, split, family, args.selected_rates)
+                    lr = rates[dataset, split, family]
                     torch.manual_seed(seed)
                     template = upstream.create_model(
                         "dnsd_diag", input_dim=data.x.size(1), hidden_dim=64,

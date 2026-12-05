@@ -17,9 +17,9 @@ import time
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
-from sklearn.metrics import roc_auc_score
+from lrn_evaluation.checkpoint import node_score
 
-from audit_utils.results import keep_records
+from audit_utils.results import check_protocol, keep_records, model_source_digest
 from lrn_evaluation._dnsd import AuditedSheaf, BudgetAdapter, fixed_permutation
 from lrn_evaluation.benchmarks import _load_pyg_split as load_data
 
@@ -106,8 +106,7 @@ def evaluate(model, data, mask, metric, mode=None, samples=1):
     if metric == "accuracy":
         score = float(selected.argmax(-1).eq(labels).float().mean())
     else:
-        probability = selected.softmax(-1)[:, 1].detach().cpu().numpy()
-        score = float(roc_auc_score(labels.detach().cpu().numpy(), probability))
+        score = node_score(logits, data.y, mask, metric)
     return logits, score, loss
 
 
@@ -223,11 +222,16 @@ def make_model(upstream, architecture, family, input_dim, output_dim, depth,
     return AuditedSheaf(base, architecture, train_mode, adapter_budget, seed)
 
 
+def edge_transport_matrix(row_map, col_map):
+    """DNSD sends a column node's features through its map, then the row node's adjoint."""
+    return torch.bmm(row_map.transpose(1, 2), col_map)
+
+
 def map_statistics(model):
     distances = []
     for source, target in model.last_maps:
         eye = torch.eye(source.size(-1), device=source.device, dtype=source.dtype)
-        action = torch.bmm(source.transpose(1, 2), target)
+        action = edge_transport_matrix(source, target)
         distances.append((action - eye).flatten(1).norm(dim=1))
     values = torch.cat(distances)
     return float(values.mean()), float(torch.quantile(values, .95))
@@ -266,6 +270,13 @@ def main():
 
     train_path = os.path.join(args.out_dir, "train_raw.csv")
     int_path = os.path.join(args.out_dir, "intervention_raw.csv")
+    check_protocol(os.path.join(args.out_dir, "protocol.json"), {
+        "experiment": "dnsd_grid", "epochs": args.epochs, "patience": args.patience,
+        "stochastic_eval_samples": args.stochastic_eval_samples,
+        "data_root": os.path.realpath(args.data_root),
+        "upstream_models_sha256": model_source_digest(args.upstream_root),
+        "binary_score": "logit_margin",
+    }, [train_path, int_path])
     done = set()
     if args.resume:
         def run_key(row):

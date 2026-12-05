@@ -12,6 +12,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
+from audit_utils.results import check_protocol
 from experiments.run_label_only_frame import (
     FrameClassifier,
     accuracy,
@@ -269,11 +270,10 @@ def main():
         if not set(args.etas) <= supported:
             p.error(f"Supported angular spreads for {args.suite}: {sorted(supported)}")
         jobs = [j for j in jobs if j["eta"] in args.etas]
-    save_json(
+    check_protocol(
         out / "protocol.json",
         dict(
             suite=args.suite,
-            jobs=jobs,
             epochs=args.epochs,
             patience=args.patience,
             device="cpu",
@@ -283,6 +283,7 @@ def main():
             frames=8,
             n=1000,
         ),
+        (out / "runs").glob("*.json"), jobs=jobs,
     )
     count = 0
     for job in jobs:

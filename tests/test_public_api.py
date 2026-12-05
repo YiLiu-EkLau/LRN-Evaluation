@@ -33,6 +33,18 @@ class CheckpointTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             intervene_maps(src, dst, "shuffle", permutation=torch.tensor([0, 0, 1]))
 
+    def test_auc_ranks_single_and_two_logits_consistently(self):
+        labels = torch.tensor([0, 1])
+        mask = torch.tensor([True, True])
+        for margins in ([20., 21.], [-121., -120.], [900., 901.], [7., 7.]):
+            with self.subTest(margins=margins):
+                z = torch.tensor(margins, dtype=torch.float32)
+                offset = torch.tensor([50., -50.])
+                two_logits = torch.stack([offset, offset + z], dim=1)
+                expected = 0.5 if margins[0] == margins[1] else 1.0
+                for logits in (z, two_logits):
+                    self.assertEqual(node_score(logits, labels, mask, "roc_auc"), expected)
+
     def test_drop_and_model_state(self):
         model = torch.nn.Sequential(torch.nn.Dropout(), torch.nn.Linear(2, 2))
         model.train()
@@ -55,6 +67,44 @@ class CheckpointTests(unittest.TestCase):
         with TemporaryDirectory() as root:
             with self.assertRaises(ValueError):
                 load_benchmark("minesweeper", split=10, root=root)
+
+
+class TransportTests(unittest.TestCase):
+    def test_matrix_applies_sender_map_then_receiver_adjoint(self):
+        from experiments.run_upstream_dnsd_audit import edge_transport_matrix
+
+        receiver = torch.tensor([[1., 2.], [0., 1.]])
+        sender = torch.tensor([[2., 0.], [1., 3.]])
+        features = torch.tensor([2., -1.])
+        edge_features = sender @ features
+        received = receiver.T @ edge_features
+        torch.testing.assert_close(received, torch.tensor([4., 7.]))
+
+        action = edge_transport_matrix(receiver.unsqueeze(0), sender.unsqueeze(0))[0]
+        torch.testing.assert_close(action @ features, received)
+
+
+class EnsembleTests(unittest.TestCase):
+    def test_probability_ensemble_preserves_averaging_and_tail_ranks(self):
+        from types import SimpleNamespace
+        from experiments.run_resampling_decomposition import stochastic_evaluation
+
+        class Draws(torch.nn.Module):
+            def __init__(self, margins):
+                super().__init__()
+                self.margins = iter(margins)
+
+            def forward(self, x, edge_index, map_mode):
+                margin = torch.tensor(next(self.margins))
+                return torch.stack([torch.zeros_like(margin), margin], dim=1)
+
+        graph = SimpleNamespace(x=None, edge_index=None, y=torch.tensor([0, 1]),
+                                test_mask=torch.tensor([True, True]))
+        # Mean probabilities rank class 1 higher; mean logits reverse that order.
+        for margins in ([[20., 1.], [0., 1.], [0., 1.]], [[900., 901.]] * 3):
+            with self.subTest(margins=margins):
+                rows = stochastic_evaluation(Draws(margins), graph, "roc_auc", "resample", 3, [3])
+                self.assertEqual(rows[1][:3], ("probability_ensemble", 3, 1.0))
 
 
 class MatchedTests(unittest.TestCase):

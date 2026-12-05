@@ -24,6 +24,7 @@ ROOT = None
 DATA_ROOT = None
 BRANCH = "neighbor"
 upstream = None
+from audit_utils.results import check_protocol
 from experiments.run_upstream_dnsd_audit import (
     AuditedSheaf,
     common_state,
@@ -917,6 +918,12 @@ def main():
     upstream = upstream_models
     if not torch.cuda.is_available():
         p.error("These experiments require CUDA. Run the synthetic controls on CPU.")
+    outputs = list((ROOT / "initializations").glob("*.pt"))
+    outputs.extend((ROOT / "results/runs").glob("*.json"))
+    check_protocol(ROOT / "run_settings.json", {
+        "experiment": "assignment_noise", "branch": BRANCH, "data_root": str(DATA_ROOT),
+        "upstream_models_sha256": sha(args.upstream_root / "models.py"),
+    }, outputs)
     torch.set_num_threads(2)
     torch.set_num_interop_threads(2)
     torch.backends.cuda.matmul.allow_tf32 = False

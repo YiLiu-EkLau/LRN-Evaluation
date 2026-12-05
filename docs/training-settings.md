@@ -1,5 +1,7 @@
 # Training settings
 
+Resume a run in its existing output directory with the same training and evaluation settings. Use a new output directory when changing the budget or when older results lack a protocol record.
+
 ## Five graph benchmarks
 
 Roman-Empire and Amazon-Ratings use accuracy. Questions, Tolokers and Minesweeper use ROC AUC for the positive class. Each run uses all nodes in the public graph and the train, validation and test masks from the same official split column. For split indices 0 through 9, the model initialization and optimization seed equals the split index. All eight families share the input layer, output layer, propagation and normalization parameters of a diagonal template at initialization, wherever tensor shapes agree.

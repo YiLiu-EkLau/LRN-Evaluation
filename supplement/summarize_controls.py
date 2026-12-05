@@ -48,6 +48,20 @@ def main():
         suites[suite] = [r for r in rows if r.get("status") == "ok"]
     graph = suites["graph"]
     selected = [r for r in graph if r["job"]["stage"] == "selected"]
+    plan = root / "graph" / "selected_settings.json"
+    selected_jobs = None
+    if plan.is_file():
+        jobs = json.loads(plan.read_text(encoding="utf-8"))["training_jobs"]
+        selected_jobs = {job["job_id"] for job in jobs}
+    seen = set()
+    for result in selected:
+        job = result["job"]
+        if selected_jobs is not None and job["job_id"] not in selected_jobs:
+            raise ValueError(f"Unexpected selected run {job['job_id']} for {plan}.")
+        key = (job["dataset"], job["family"], job["split"])
+        if key in seen:
+            raise ValueError(f"Multiple selected runs for {key}; summarize one learning rate per split.")
+        seen.add(key)
     per_split = []
     assignment = []
     maps = []

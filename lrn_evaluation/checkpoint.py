@@ -125,9 +125,10 @@ def node_score(logits: Tensor, labels: Tensor, mask: Tensor, metric: str) -> flo
     if metric == "roc_auc":
         if n_classes != 2 or y.unique().numel() != 2:
             raise ValueError("Binary roc_auc requires both classes 0 and 1 on the selected nodes")
-        positive = z.reshape(-1) if one_logit else z.softmax(dim=1)[:, 1]
-        return float(roc_auc_score(y.detach().cpu().long().numpy(),
-                                   positive.detach().cpu().double().numpy()))
+        # Binary log-odds preserve ranks even when softmax rounds to 0 or 1.
+        z = z.detach().cpu().double()
+        positive = z.reshape(-1) if one_logit else z[:, 1] - z[:, 0]
+        return float(roc_auc_score(y.detach().cpu().long().numpy(), positive.numpy()))
     raise ValueError(f"Unknown node metric: {metric!r}; use 'accuracy' or 'roc_auc'")
 
 

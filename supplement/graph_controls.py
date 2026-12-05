@@ -14,6 +14,7 @@ import numpy as np
 import torch
 import torch.nn.functional as F
 
+from audit_utils.results import check_protocol
 from experiments.run_upstream_dnsd_audit import (
     common_state,
     evaluate,
@@ -21,10 +22,8 @@ from experiments.run_upstream_dnsd_audit import (
     make_model,
     metric_for,
 )
-from experiments.run_resampling_decomposition import (
-    map_diagnostics,
-    score_probabilities,
-)
+from experiments.run_resampling_decomposition import map_diagnostics
+from lrn_evaluation.checkpoint import node_score
 
 DATASETS = ["roman-empire", "minesweeper", "amazon-ratings", "questions", "tolokers"]
 FAMILIES = ["shuffled_full", "full", "resampled_full"]
@@ -187,7 +186,7 @@ def evaluate_assignments(model, data, metric, seed, draws):
         pred = model(data.x, data.edge_index, map_mode="resample")
         logits.append(pred)
         scores.append(
-            score_probabilities(pred.softmax(-1), data.y, data.test_mask, metric)
+            node_score(pred, data.y, data.test_mask, metric)
         )
     stacked = torch.stack(logits)
     result = dict(
@@ -199,8 +198,8 @@ def evaluate_assignments(model, data, metric, seed, draws):
         training_minus_fresh_mean=training_score - float(np.mean(scores)),
     )
     result["logit_ensemble_scores"] = {
-        str(k): score_probabilities(
-            stacked[:k].mean(0).softmax(-1), data.y, data.test_mask, metric
+        str(k): node_score(
+            stacked[:k].mean(0), data.y, data.test_mask, metric
         )
         for k in [1, 2, 4, 8, 16]
         if k <= draws
@@ -265,14 +264,36 @@ def main():
     with rate_source.open(newline="", encoding="utf-8-sig") as f:
         grid = list(csv.DictReader(f))
     jobs = make_jobs(grid, saved_rates=args.grid is None)
+    stages = ("selected", "optimization") if args.stage == "all" else (args.stage,)
+    # The selected-rate audit and the expanded budget grid share an output directory.
+    # Bind each stage to its own training jobs, independently of the input CSV format.
+    for stage in stages:
+        settings = {
+            "stage": stage, "data_root": str(Path(args.data_root).resolve()),
+            "upstream_models_sha256": hashlib.sha256((Path(args.upstream_root) / "models.py").read_bytes()).hexdigest(),
+            "binary_score": "logit_margin",
+            "training_jobs": [{k: v for k, v in job.items() if k not in {"original_val", "original_test"}}
+                              for job in jobs if job["stage"] == stage],
+        }
+        if stage == "selected":
+            settings["draws"] = args.draws
+        existing = list((out / "runs").glob(f"{stage}_*.json"))
+        existing.extend((out / "checkpoints").glob(f"{stage}_*.pt"))
+        check_protocol(out / f"{stage}_settings.json", settings, existing)
+    protocol_path = out / "protocol.json"
+    previous = json.loads(protocol_path.read_text(encoding="utf-8")) if protocol_path.exists() else {}
+    planned = [job for job in previous.get("jobs", []) if job["stage"] not in stages]
+    planned.extend(job for job in jobs if job["stage"] in stages)
+    sources_by_stage = previous.get("rate_sources", {})
+    for stage in stages:
+        sources_by_stage[stage] = {"file": rate_source.name, "sha256": hashlib.sha256(rate_source.read_bytes()).hexdigest()}
     atomic_json(
-        out / "protocol.json",
+        protocol_path,
         dict(
-            jobs=jobs,
-            draws=args.draws,
+            jobs=planned,
+            draws=args.draws if "selected" in stages else previous.get("draws"),
             torch=torch.__version__,
-            rate_source=rate_source.name,
-            rate_source_sha256=hashlib.sha256(rate_source.read_bytes()).hexdigest(),
+            rate_sources=sources_by_stage,
             upstream_models_sha256=hashlib.sha256(
                 (Path(args.upstream_root) / "models.py").read_bytes()
             ).hexdigest(),

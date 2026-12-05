@@ -21,6 +21,8 @@ import torch.nn as nn
 import torch.nn.functional as F
 from torch_geometric.utils import to_undirected
 
+from audit_utils.results import check_protocol
+
 
 FIELDS = [
     "dataset", "split", "seed", "mode", "metric",
@@ -155,6 +157,11 @@ def main():
 
     upstream_root = os.path.abspath(cli.upstream_root)
     cli.out_dir = os.path.abspath(cli.out_dir)
+    output = os.path.join(cli.out_dir, "train_raw.csv")
+    check_protocol(os.path.join(cli.out_dir, "protocol.json"), {
+        "experiment": "dsnn_assignment", "epochs": cli.epochs, "early_stopping": cli.early_stopping,
+        "stochastic_eval_samples": cli.stochastic_eval_samples, "upstream_root": upstream_root,
+    }, [output])
     # The published get_fixed_splits reads splits/ relative to its working directory.
     os.chdir(upstream_root)
     sys.path.insert(0, upstream_root)
@@ -180,7 +187,6 @@ def main():
     official.graph_size = dataset[0].x.size(0)
     official.input_dim = dataset.num_features
     official.output_dim = dataset.num_classes
-    output = os.path.join(cli.out_dir, "train_raw.csv")
     done = completed(output) if cli.resume else set()
 
     for fold in range(cli.folds):

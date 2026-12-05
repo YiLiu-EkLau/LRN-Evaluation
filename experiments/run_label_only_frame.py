@@ -7,6 +7,8 @@ import math
 import os
 import time
 
+from audit_utils.results import check_protocol
+
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -256,6 +258,10 @@ def main():
     parser.add_argument("--resume", action="store_true")
     args = parser.parse_args()
     output = os.path.join(args.out_dir, "raw.csv")
+    settings = {k: v for k, v in vars(args).items()
+                if k not in {"seeds", "etas", "out_dir", "resume"}}
+    check_protocol(os.path.join(args.out_dir, "protocol.json"),
+                   {"experiment": "label_only_frame", **settings}, [output])
     done = completed(output) if args.resume else set()
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     for eta in args.etas:

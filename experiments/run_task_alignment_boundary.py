@@ -15,7 +15,7 @@ import torch
 import torch.nn as nn
 import torch.nn.functional as F
 
-from audit_utils.results import append_csv, read_csv
+from audit_utils.results import append_csv, check_protocol, read_csv
 
 
 FIELDS = [
@@ -190,6 +190,10 @@ def main():
     ap.add_argument("--out", default="results/task_alignment_boundary/raw.csv")
     ap.add_argument("--resume", action="store_true")
     args = ap.parse_args()
+    settings = {k: v for k, v in vars(args).items()
+                if k not in {"seeds", "etas", "out", "resume"}}
+    check_protocol(args.out + ".protocol.json",
+                   {"experiment": "task_alignment_boundary", **settings}, [args.out])
     done = set()
     if args.resume:
         done = {(int(r["seed"]), float(r["eta"])) for r in read_csv(args.out)
